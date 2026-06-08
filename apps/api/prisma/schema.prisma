@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  ownedTeams      Team[]       @relation("TeamOwner")
+  teamMemberships TeamMember[]
+  assignedTasks   Task[]       @relation("TaskAssignee")
+  reportedTasks   Task[]       @relation("TaskReporter")
+  comments        Comment[]
+  ownedProjects   Project[]
+
+  @@map("users")
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  ownerId   String   @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  owner    User         @relation("TeamOwner", fields: [ownerId], references: [id])
+  members  TeamMember[]
+  projects Project[]
+  labels   Label[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  userId   String     @map("user_id")
+  teamId   String     @map("team_id")
+  role     TeamRole   @default(member)
+  joinedAt DateTime   @default(now()) @map("joined_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([userId, teamId])
+  @@map("team_members")
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  teamId      String        @map("team_id")
+  ownerId     String        @map("owner_id")
+  status      ProjectStatus @default(active)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  team  Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner User   @relation(fields: [ownerId], references: [id])
+  tasks Task[]
+
+  @@map("projects")
+}
+
+model Task {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(todo)
+  priority    TaskPriority @default(no_priority)
+  projectId   String       @map("project_id")
+  assigneeId  String?      @map("assignee_id")
+  reporterId  String       @map("reporter_id")
+  parentId    String?      @map("parent_id")
+  dueDate     DateTime?    @map("due_date")
+  position    Int          @default(0)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  deletedAt   DateTime?    @map("deleted_at")
+
+  project  Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee User?       @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reporter User        @relation("TaskReporter", fields: [reporterId], references: [id])
+  parent   Task?       @relation("SubTasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks Task[]      @relation("SubTasks")
+  comments Comment[]
+  labels   TaskLabel[]
+
+  @@map("tasks")
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  body      String
+  taskId    String   @map("task_id")
+  authorId  String   @map("author_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@map("comments")
+}
+
+model Label {
+  id     String @id @default(uuid())
+  name   String
+  color  String
+  teamId String @map("team_id")
+
+  team  Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  tasks TaskLabel[]
+
+  @@unique([name, teamId])
+  @@map("labels")
+}
+
+model TaskLabel {
+  taskId  String @map("task_id")
+  labelId String @map("label_id")
+
+  task  Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@map("task_labels")
+}
+
+enum TeamRole {
+  owner
+  admin
+  member
+  viewer
+
+  @@map("team_role")
+}
+
+enum ProjectStatus {
+  active
+  archived
+  completed
+
+  @@map("project_status")
+}
+
+enum TaskStatus {
+  backlog
+  todo
+  in_progress
+  in_review
+  done
+  cancelled
+
+  @@map("task_status")
+}
+
+enum TaskPriority {
+  no_priority
+  urgent
+  high
+  medium
+  low
+
+  @@map("task_priority")
+}
