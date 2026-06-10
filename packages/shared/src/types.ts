@@ -1,4 +1,5 @@
-// API Response envelope — every API response follows this shape
+// ─── API Response Envelope ─────────────────────────────────────────────────
+
 export interface ApiResponse<T> {
   success: true;
   data: T;
@@ -26,7 +27,41 @@ export interface ValidationDetail {
   message: string;
 }
 
-// Enums — defined once, used everywhere
+// ─── Domain Types — User ───────────────────────────────────────────────────
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+// ─── Auth Request/Response Types ───────────────────────────────────────────
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterCredentials {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface AuthTokenResponse {
+  user: AuthUser;
+  accessToken: string;
+  expiresIn: number;
+}
+
+export interface RefreshTokenResponse {
+  accessToken: string;
+  expiresIn: number;
+}
+
+// ─── Enums ─────────────────────────────────────────────────────────────────
+
 export enum TeamRole {
   OWNER = 'owner',
   ADMIN = 'admin',

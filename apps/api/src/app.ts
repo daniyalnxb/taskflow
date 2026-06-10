@@ -2,10 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import cookieParser from 'cookie-parser';
 import { requestLogger } from './middleware/requestLogger';
 import { errorHandler } from './errors/errorHandler';
 import { env } from './config/env';
 import { healthRouter } from './routes/health';
+import { authRouter } from './routes/auth.routes';
 
 export function createApp() {
   const app = express();
@@ -72,12 +74,14 @@ export function createApp() {
    */
   app.use(express.json({ limit: '10kb' }));
   app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+  app.use(cookieParser());
 
   // ─── Logging ────────────────────────────────────────────────────────────
   app.use(requestLogger);
 
   // ─── Routes ─────────────────────────────────────────────────────────────
   app.use('/api/v1', healthRouter);
+  app.use('/api/v1/auth', authRouter);
 
   // 404 Handler — must come after all routes
   app.use((req, res) => {

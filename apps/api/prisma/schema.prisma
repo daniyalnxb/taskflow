@@ -22,6 +22,7 @@ model User {
   reportedTasks   Task[]       @relation("TaskReporter")
   comments        Comment[]
   ownedProjects   Project[]
+  refreshTokens   RefreshToken[]
 
   @@map("users")
 }
@@ -111,6 +112,19 @@ model Comment {
   author User @relation(fields: [authorId], references: [id])
 
   @@map("comments")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
 }
 
 model Label {
